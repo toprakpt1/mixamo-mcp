@@ -27,13 +27,13 @@ Mixamo has no public API — browsing, parameter changes and downloads all happe
 
 ## Requirements
 
-- Linux with a desktop session (`DISPLAY`) for the one-time login
+- Linux with a desktop session (`DISPLAY`) or Windows with an interactive desktop, for the one-time login
 - Python 3.11 (3.14 also works, but 3.11 is recommended)
-- `uv` is optional but makes setup faster
+- Linux: `uv` is optional but makes setup faster. Windows: PowerShell + `py` launcher.
 
 ## Installation
 
-### One-liner (curl)
+### Linux — one-liner (curl)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/toprakpt1/mixamo-mcp/main/install.sh | bash
@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/toprakpt1/mixamo-mcp/main/install.s
 
 This clones (or updates) the repo in `~/mixamo-mcp`, creates `.venv`, installs `requirements.txt`, downloads Playwright's Chromium and prints the login command. Set `MIXAMO_MCP_DIR=/path/to/dir` to use a different location. Safe to re-run.
 
-### From a clone
+### Linux — from a clone
 
 ```bash
 git clone https://github.com/toprakpt1/mixamo-mcp.git
@@ -49,7 +49,23 @@ cd mixamo-mcp
 ./install.sh
 ```
 
-### Manual setup
+### Windows — one-liner (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/toprakpt1/mixamo-mcp/main/install.ps1 | iex
+```
+
+This clones (or updates) the repo in `%USERPROFILE%\mixamo-mcp`, creates `.venv\Scripts\python.exe`, installs the dependencies and Chromium. Set `$env:MIXAMO_MCP_DIR` first to use a different folder. Safe to re-run.
+
+### Windows — from a clone
+
+```powershell
+git clone https://github.com/toprakpt1/mixamo-mcp.git
+cd mixamo-mcp
+.\install.ps1
+```
+
+### Manual setup (Linux)
 
 ```bash
 cd mixamo-mcp
@@ -69,8 +85,16 @@ python3.11 -m venv .venv
 
 ## One-time login
 
+Linux:
+
 ```bash
 .venv/bin/python login.py
+```
+
+Windows:
+
+```powershell
+.\.venv\Scripts\python.exe login.py
 ```
 
 A visible Chromium window opens. Click **Log in** on Mixamo and finish the Adobe sign-in. Do not close the window until the terminal confirms that the session was saved. The session lives in `browser_profile/`.
@@ -105,6 +129,19 @@ Use absolute paths to your checkout (replace `/path/to/mixamo-mcp` below):
     "mixamo": {
       "command": "/path/to/mixamo-mcp/.venv/bin/python",
       "args": ["/path/to/mixamo-mcp/mcp_server.py"]
+    }
+  }
+}
+```
+
+On Windows, point `command` at the venv's `Scripts\python.exe` (see `.mcp.windows.json.example`):
+
+```json
+{
+  "mcpServers": {
+    "mixamo": {
+      "command": "C:\\Users\\<you>\\mixamo-mcp\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\<you>\\mixamo-mcp\\mcp_server.py"]
     }
   }
 }

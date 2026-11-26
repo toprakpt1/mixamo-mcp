@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mixamo": {
+      "command": "C:\\Users\\<you>\\mixamo-mcp\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\<you>\\mixamo-mcp\\mcp_server.py"]
+    }
+  }
+}
