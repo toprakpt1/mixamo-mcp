@@ -1,7 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Works both as a local script and when piped from curl:
+#   curl -fsSL https://raw.githubusercontent.com/toprakpt1/mixamo-mcp/main/install.sh | bash
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+else
+  INSTALL_DIR="${MIXAMO_MCP_DIR:-$HOME/mixamo-mcp}"
+  if [[ -d "$INSTALL_DIR/.git" ]]; then
+    echo "==> Updating existing checkout: $INSTALL_DIR"
+    git -C "$INSTALL_DIR" pull --ff-only
+  else
+    echo "==> Cloning repository into $INSTALL_DIR"
+    git clone https://github.com/toprakpt1/mixamo-mcp.git "$INSTALL_DIR"
+  fi
+  REPO_DIR="$INSTALL_DIR"
+fi
 cd "$REPO_DIR"
 
 VENV="$REPO_DIR/.venv"

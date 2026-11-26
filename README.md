@@ -33,15 +33,23 @@ Mixamo has no public API — browsing, parameter changes and downloads all happe
 
 ## Installation
 
-One command:
+### One-liner (curl)
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/toprakpt1/mixamo-mcp/main/install.sh | bash
+```
+
+This clones (or updates) the repo in `~/mixamo-mcp`, creates `.venv`, installs `requirements.txt`, downloads Playwright's Chromium and prints the login command. Set `MIXAMO_MCP_DIR=/path/to/dir` to use a different location. Safe to re-run.
+
+### From a clone
+
+```bash
+git clone https://github.com/toprakpt1/mixamo-mcp.git
+cd mixamo-mcp
 ./install.sh
 ```
 
-The installer creates `.venv`, installs `requirements.txt`, downloads Playwright's Chromium and prints the next step. It is safe to re-run.
-
-Manual setup:
+### Manual setup
 
 ```bash
 cd /home/toprak/toprak/personel/mixamo-mcp
