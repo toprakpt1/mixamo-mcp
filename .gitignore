@@ -1,4 +1,5 @@
 browser_profile/
 page_dump.html
+.venv/
 __pycache__/
 *.pyc

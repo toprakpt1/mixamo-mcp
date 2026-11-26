@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "mixamo": {
-      "command": "python",
-      "args": ["C:\\Users\\vital\\Projects\\mixamo-mcp\\mcp_server.py"]
+      "command": "/home/toprak/toprak/personel/mixamo-mcp/.venv/bin/python",
+      "args": ["/home/toprak/toprak/personel/mixamo-mcp/mcp_server.py"]
     }
   }
 }

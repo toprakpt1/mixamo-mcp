@@ -3,21 +3,29 @@
 MCP server for mixamo-operator.
 Exposes Mixamo automation as tools for Claude Code.
 
-Usage — add to Claude Code MCP settings:
+Usage — the repo's .mcp.json already points at this file with the project venv:
   {
     "mcpServers": {
       "mixamo": {
-        "command": "python",
-        "args": ["C:\\\\Users\\\\vital\\\\Projects\\\\mixamo-operator\\\\mcp_server.py"]
+        "command": "/home/toprak/toprak/personel/mixamo-mcp/.venv/bin/python",
+        "args": ["/home/toprak/toprak/personel/mixamo-mcp/mcp_server.py"]
       }
     }
   }
 
-NOTE: Do not run main.py at the same time — both use the same browser profile.
+Log in once with `python login.py` (visible browser). The session is kept in browser_profile/.
+NOTE: Do not run main.py / login.py at the same time as this server — same browser profile.
 """
 from pathlib import Path
+from urllib.parse import quote
 
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP
+    mcp = FastMCP("mixamo-mcp")
+except ImportError:  # mcp >= 2.x renamed FastMCP to MCPServer
+    from mcp.server.mcpserver import MCPServer
+    mcp = MCPServer("mixamo-mcp")
+
 from playwright.async_api import async_playwright, BrowserContext, Page
 
 from screens.auth import is_logged_in
@@ -32,8 +40,6 @@ from screens.upload import get_status as get_upload_status
 
 MIXAMO_URL = "https://www.mixamo.com"
 PROFILE_DIR = Path(__file__).parent / "browser_profile"
-
-mcp = FastMCP("mixamo-mcp")
 
 _pw = None
 _context: BrowserContext | None = None
@@ -133,7 +139,7 @@ async def list_animations(query: str = "") -> str:
     page = await _get_page()
     url = "https://www.mixamo.com/#/?page=1&type=Motion%2CMotionPack"
     if query:
-        url += f"&query={query}"
+        url += f"&query={quote(query)}"
     await page.goto(url, wait_until="domcontentloaded")
     await page.wait_for_load_state("networkidle")
     await page.wait_for_selector(".product-animation", timeout=15_000)
