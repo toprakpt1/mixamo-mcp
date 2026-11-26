@@ -71,7 +71,7 @@ Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
 | `status()` | Ekran, karakter, animasyon, parametreler |
 | `list_animations(query)` | Animasyon ara/list ele |
 | `select_animation(id)` | ID ile animasyon seç |
-| `set_param(name, value)` | inplace / mirror / overdrive / arm-space / trim |
+| `set_param(name, value)` | inplace / mirror / overdrive / arm-space / trim / trim_start / trim_end |
 | `upload_character(path)` | Auto-Rigger'a karakter yükle |
 | `download_animation(path, format, skin, fps)` | Animasyonu indir |
 | `confirm_review()` | Auto-Rigger Next adımı |
@@ -83,4 +83,6 @@ Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
 
 - `main.py`, `login.py` ve `mcp_server.py` aynı browser profilini kullanır; aynı anda sadece biri çalışmalı.
 - Mixamo arayüzü güncellenirse CSS selector'ları (`screens/*.py`, `mcp_server.py`) güncellenmesi gerekebilir.
+- `inplace` kontrolü Mixamo'da sadece root-motion'lu animasyonlarda (ör. yürüyüş) gösterilir; diğer animasyonlarda tool bunu açıkça bildirir.
+- Slider'lar React kontrollü olduğundan değerler gerçek klavye girdisiyle set edilir; JS value setter'ı sıfırlanıyor.
 - `mcp` 1.x ve 2.x desteklenir (FastMCP / MCPServer otomatik seçilir).

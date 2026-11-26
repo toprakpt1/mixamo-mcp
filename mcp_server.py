@@ -64,8 +64,8 @@ async def _get_page() -> Page:
     )
     pages = _context.pages
     _page = pages[0] if pages else await _context.new_page()
-    await _page.goto(MIXAMO_URL)
-    await _page.wait_for_load_state("networkidle")
+    await _page.goto(MIXAMO_URL, wait_until="domcontentloaded")
+    await _settle(_page)
     return _page
 
 
@@ -73,6 +73,15 @@ async def _html_url(page: Page) -> tuple[str, str]:
     url = await page.evaluate("window.location.href")
     html = await page.content()
     return html, url
+
+
+async def _settle(page: Page):
+    """Mixamo never reaches networkidle (constant analytics traffic)."""
+    try:
+        await page.wait_for_load_state("load", timeout=5_000)
+    except Exception:
+        pass
+    await page.wait_for_timeout(1_500)
 
 
 # ---------------------------------------------------------------------------
@@ -141,7 +150,7 @@ async def list_animations(query: str = "") -> str:
     if query:
         url += f"&query={quote(query)}"
     await page.goto(url, wait_until="domcontentloaded")
-    await page.wait_for_load_state("networkidle")
+    await _settle(page)
     await page.wait_for_selector(".product-animation", timeout=15_000)
     html = await page.content()
     result = get_animation_list(html)
@@ -168,7 +177,10 @@ async def select_animation(animation_id: str) -> str:
     }}""")
     if not clicked:
         return f"Animation id={animation_id} not found on current page. Use list_animations first."
-    await page.wait_for_load_state("networkidle")
+    try:
+        await page.wait_for_selector(".animation-settings", timeout=15_000)
+    except Exception:
+        return f"Selected id={animation_id}, but the settings panel did not render."
     return f"Selected animation id={animation_id}"
 
 
@@ -180,35 +192,48 @@ async def set_param(name: str, value: str) -> str:
     Slider params (value: 0-100): overdrive, arm-space, trim
     """
     CHECKBOX_PARAMS = {"inplace", "mirror"}
-    SLIDER_PARAMS = {"overdrive", "arm-space", "trim"}
+    SLIDER_SELECTORS = {
+        "overdrive": ('input.animation-slider-value[name="Overdrive"]', 0),
+        "arm-space": ('input.animation-slider-value[name="arm-space"]', 0),
+        "trim": ('input[name="trim"]', 0),
+        "trim_start": ('input[name="trim"]', 0),
+        "trim_end": ('input[name="trim"]', 1),
+    }
     page = await _get_page()
 
     if name in CHECKBOX_PARAMS:
         bool_val = value.lower() in ("true", "1", "yes", "on")
+        try:
+            await page.wait_for_selector(f'input[name="{name}"]', timeout=5_000)
+        except Exception:
+            return (f"'{name}' control is not shown for this animation — Mixamo only exposes it "
+                    "on animations with root motion. Select such an animation first.")
         current = await page.evaluate(
-            f"() => {{ const el = document.querySelector('input[name=\"{name}\"]');"
-            f" return el ? el.checked : null; }}"
+            f"() => {{ const el = document.querySelector('input[name=\"{name}\"]'); return el.checked; }}"
         )
-        if current is None:
-            return f"Checkbox '{name}' not found — is an animation selected?"
         if current != bool_val:
             await page.click(f'input[name="{name}"] + span, label:has(input[name="{name}"])')
         return f"{name} = {bool_val}"
 
-    if name in SLIDER_PARAMS:
+    if name in SLIDER_SELECTORS:
         try:
             int_val = int(value)
         except ValueError:
             return f"Expected integer for '{name}', got '{value}'"
-        await page.evaluate(f"""() => {{
-            const el = document.querySelector('input.animation-slider-value[name="{name}"]');
-            if (!el) return;
-            const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-            setter.call(el, '{int_val}');
-            el.dispatchEvent(new Event('input', {{ bubbles: true }}));
-            el.dispatchEvent(new Event('change', {{ bubbles: true }}));
-        }}""")
-        return f"{name} = {int_val}"
+        selector, index = SLIDER_SELECTORS[name]
+        try:
+            await page.wait_for_selector(selector, timeout=10_000)
+        except Exception:
+            return f"Slider '{name}' not found — is an animation selected?"
+        # These are React-controlled fields: a JS value setter is overwritten on re-render.
+        # Real keyboard input is needed so React's onChange fires.
+        field = page.locator(selector).nth(index)
+        await field.click()
+        await field.press("ControlOrMeta+A")
+        await field.type(str(int_val))
+        await field.press("Enter")
+        await page.wait_for_timeout(200)
+        return f"{name} = {await field.input_value()}"
 
     return f"Unknown param '{name}'. Checkboxes: inplace, mirror. Sliders: overdrive, arm-space, trim"
 

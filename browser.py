@@ -38,9 +38,18 @@ def _close():
     _pw = _context = _page = None
 
 
+def _settle(page: Page):
+    """Mixamo never reaches networkidle (constant analytics traffic); wait for render instead."""
+    try:
+        page.wait_for_load_state("load", timeout=5_000)
+    except Exception:
+        pass
+    page.wait_for_timeout(1_500)
+
+
 def _check_logged_in(page: Page) -> bool:
     page.goto(MIXAMO_URL, wait_until="domcontentloaded")
-    page.wait_for_load_state("networkidle")
+    _settle(page)
     try:
         url = page.evaluate("window.location.href")
         html = page.content()
@@ -82,6 +91,7 @@ def start() -> Page:
         print("\nNot logged in. Opening browser for login...")
         page = _launch(headless=False)
         page.goto(MIXAMO_URL, wait_until="domcontentloaded")
+        _settle(page)
 
     print("\nClick 'Log in' on Mixamo and complete the Adobe sign-in in the window that opens.")
     print("Do NOT close the browser until this script says the session is saved.")
@@ -94,7 +104,7 @@ def start() -> Page:
             print(" done.")
             try:
                 found.reload(wait_until="domcontentloaded")
-                found.wait_for_load_state("networkidle", timeout=15_000)
+                _settle(found)
             except Exception:
                 pass
             if not DEBUG:
@@ -102,7 +112,7 @@ def start() -> Page:
                 print("Resuming in headless mode.")
                 page = _launch(headless=True)
                 page.goto(MIXAMO_URL, wait_until="domcontentloaded")
-                page.wait_for_load_state("networkidle", timeout=20_000)
+                _settle(page)
             return page
         time.sleep(1)
         print(".", end="", flush=True)

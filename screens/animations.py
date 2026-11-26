@@ -163,12 +163,17 @@ def set_checkbox(page, name: str, value: bool):
 
 
 def set_slider(page, name: str, value: int):
-    """Set a slider value (Overdrive, arm-space, trim)."""
-    page.evaluate(f"""() => {{
-        const el = document.querySelector('input.animation-slider-value[name="{name}"]');
-        if (!el) return;
-        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-        setter.call(el, '{value}');
-        el.dispatchEvent(new Event('input', {{ bubbles: true }}));
-        el.dispatchEvent(new Event('change', {{ bubbles: true }}));
-    }}""")
+    """Set a slider value (Overdrive, arm-space, trim). React needs real keyboard input."""
+    selectors = {
+        "overdrive": ('input.animation-slider-value[name="Overdrive"]', 0),
+        "arm-space": ('input.animation-slider-value[name="arm-space"]', 0),
+        "trim": ('input[name="trim"]', 0),
+        "trim_start": ('input[name="trim"]', 0),
+        "trim_end": ('input[name="trim"]', 1),
+    }
+    selector, index = selectors.get(name, (f'input.animation-slider-value[name="{name}"]', 0))
+    field = page.locator(selector).nth(index)
+    field.click()
+    field.press("ControlOrMeta+A")
+    field.type(str(value))
+    field.press("Enter")
