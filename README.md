@@ -52,7 +52,7 @@ cd mixamo-mcp
 ### Manual setup
 
 ```bash
-cd /home/toprak/toprak/personel/mixamo-mcp
+cd mixamo-mcp
 
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
@@ -97,20 +97,20 @@ A visible Chromium window opens. Click **Log in** on Mixamo and finish the Adobe
 
 ## MCP server
 
-The repo's `.mcp.json` is already configured with Linux paths:
+Use absolute paths to your checkout (replace `/path/to/mixamo-mcp` below):
 
 ```json
 {
   "mcpServers": {
     "mixamo": {
-      "command": "/home/toprak/toprak/personel/mixamo-mcp/.venv/bin/python",
-      "args": ["/home/toprak/toprak/personel/mixamo-mcp/mcp_server.py"]
+      "command": "/path/to/mixamo-mcp/.venv/bin/python",
+      "args": ["/path/to/mixamo-mcp/mcp_server.py"]
     }
   }
 }
 ```
 
-For OpenCode the same server is registered as `mcp.mixamo` in `~/.config/opencode/opencode.json`. After changing server code, reconnect it via `/mcps`.
+For OpenCode, register the same server under `mcp.mixamo` in `~/.config/opencode/opencode.json`. After changing server code, reconnect it via `/mcps`.
 
 | Tool | Description |
 |---|---|
