@@ -52,8 +52,25 @@ def _check_logged_in(page: Page) -> bool:
 DEBUG = True  # set to False to run headless after login
 
 
+def _find_logged_in_page():
+    """Find an authenticated Mixamo page among all tabs (Adobe login may open new ones)."""
+    global _page
+    for p in _context.pages:
+        try:
+            url = p.evaluate("window.location.href")
+            html = p.content()
+        except Exception:
+            continue
+        if is_logged_in(url, html):
+            _page = p
+            return p
+    return None
+
+
 def start() -> Page:
-    """Start browser. If not logged in, open visible browser for login, then resume in configured mode."""
+    """Start browser. If not logged in, open a visible browser for login."""
+    import time
+
     page = _launch(headless=False if DEBUG else True)
 
     if _check_logged_in(page):
@@ -61,37 +78,43 @@ def start() -> Page:
         return page
 
     if not DEBUG:
-        # Relaunch visible just for login
         _close()
         print("\nNot logged in. Opening browser for login...")
         page = _launch(headless=False)
         page.goto(MIXAMO_URL, wait_until="domcontentloaded")
 
-    print("Waiting for login", end="", flush=True)
-    while True:
-        try:
-            url = page.evaluate("window.location.href")
-            html = page.content()
-        except Exception:
-            import time; time.sleep(1)
-            continue
+    print("\nClick 'Log in' on Mixamo and complete the Adobe sign-in in the window that opens.")
+    print("Do NOT close the browser until this script says the session is saved.")
+    print("\nWaiting for login", end="", flush=True)
 
-        if is_logged_in(url, html):
+    deadline = time.monotonic() + 300  # 5 minutes
+    while time.monotonic() < deadline:
+        found = _find_logged_in_page()
+        if found:
             print(" done.")
-            break
-
-        import time
+            try:
+                found.reload(wait_until="domcontentloaded")
+                found.wait_for_load_state("networkidle", timeout=15_000)
+            except Exception:
+                pass
+            if not DEBUG:
+                _close()
+                print("Resuming in headless mode.")
+                page = _launch(headless=True)
+                page.goto(MIXAMO_URL, wait_until="domcontentloaded")
+                page.wait_for_load_state("networkidle", timeout=20_000)
+            return page
         time.sleep(1)
         print(".", end="", flush=True)
 
-    if not DEBUG:
-        _close()
-        print("Resuming in headless mode.")
-        page = _launch(headless=True)
-        page.goto(MIXAMO_URL, wait_until="domcontentloaded")
-        page.wait_for_load_state("networkidle")
-
-    return page
+    print("\nTimed out. No authenticated Mixamo page was detected — rerun login.py and finish the whole flow.")
+    try:
+        with open(Path(__file__).parent / "page_dump.html", "w", encoding="utf-8") as f:
+            f.write(_page.content() if _page else "")
+        print("Last page dumped to page_dump.html")
+    except Exception:
+        pass
+    raise TimeoutError("Login not detected")
 
 
 def stop():
