@@ -51,7 +51,7 @@ Açılan görünür Chromium penceresinde Adobe/Mixamo hesabınla giriş yap. Ot
 | `status` | Ekran ve animasyon durumu |
 | `quit` | Çık |
 
-## MCP server (Claude Code)
+## MCP server (Claude Code / OpenCode)
 
 Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
 
@@ -66,6 +66,8 @@ Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
 }
 ```
 
+OpenCode için aynı server `~/.config/opencode/opencode.json` içinde `mcp.mixamo` olarak tanımlı. Kod değişikliğinden sonra server'ı `/mcps` ile reconnect etmek gerekir.
+
 | Tool | Açıklama |
 |---|---|
 | `status()` | Ekran, karakter, animasyon, parametreler |
@@ -78,6 +80,20 @@ Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
 | `close_upload_modal()` | Yükleme modalını kapat |
 
 İndirme formatları: `fbx_unity` (varsayılan), `fbx`, `fbx_ascii`, `fbx_7.4`, `fbx_6.1`, `collada`.
+
+## Doğrulanmış örnek
+
+Linux + Chromium üzerinde uçtan uca test edilen akış:
+
+```
+status()                                  → logged_in: True, character: X Bot
+list_animations("idle")                   → 507 sonuç; 117780901 = Idle (Standing Idle)
+select_animation("117780901")             → settings panel render edilir
+set_param("overdrive", "75")              → gerçek klavye girdisiyle set edilir
+download_animation("/tmp/idle.fbx")       → Kaydara FBX 7.4, ~770 KB
+```
+
+`walking` gibi root-motion animasyonlarda `inplace` kontrolü de görünür ve `set_param("inplace", "true")` çalışır; `idle` gibi animasyonlarda tool bunu açıkça bildirir.
 
 ## Notlar
 
