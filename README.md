@@ -1,21 +1,57 @@
 # mixamo-mcp
 
-Playwright tabanlı [Mixamo](https://www.mixamo.com) otomasyonu: CLI operatörü + Claude Code için MCP server.
+![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-Chromium-45A02D?logo=playwright&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-server-7B61FF)
+![Platform](https://img.shields.io/badge/Platform-Linux-00A699?logo=linux&logoColor=white)
+![Last commit](https://img.shields.io/github/last-commit/toprakpt1/mixamo-mcp)
+![Stars](https://img.shields.io/github/stars/toprakpt1/mixamo-mcp?style=social)
 
-## Linux kurulumu
+## About
+
+A Playwright-based automation tool for [Mixamo](https://www.mixamo.com). It ships two front ends over the same browser session:
+
+- an interactive **CLI operator** (`main.py`) for quick manual work
+- an **MCP server** (`mcp_server.py`) so Claude Code / OpenCode can drive Mixamo as tools
+
+Mixamo has no public API — browsing, parameter changes and downloads all happen through the real site in a persistent Chromium profile. Log in once with your Adobe ID; the session is then reused by both front ends.
+
+## Features
+
+- Browse and search animations (with IDs for direct selection)
+- Change animation parameters: Overdrive, Arm-Space, Trim, Mirror, In Place
+- Upload custom characters (FBX / OBJ / ZIP) through the Auto-Rigger
+- Download animations with the active character (FBX for Unity/Unreal, Collada)
+- Persistent browser session — log in once, stays logged in
+- MCP tools for agent-driven workflows
+
+## Requirements
+
+- Linux with a desktop session (`DISPLAY`) for the one-time login
+- Python 3.11 (3.14 also works, but 3.11 is recommended)
+- `uv` is optional but makes setup faster
+
+## Installation
+
+One command:
+
+```bash
+./install.sh
+```
+
+The installer creates `.venv`, installs `requirements.txt`, downloads Playwright's Chromium and prints the next step. It is safe to re-run.
+
+Manual setup:
 
 ```bash
 cd /home/toprak/toprak/personel/mixamo-mcp
 
-# Sanal ortam (Python 3.11 önerilir)
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
-
-# Chromium motoru
 .venv/bin/python -m playwright install chromium
 ```
 
-Alternatif (uv yoksa):
+Without `uv`:
 
 ```bash
 python3.11 -m venv .venv
@@ -23,37 +59,37 @@ python3.11 -m venv .venv
 .venv/bin/python -m playwright install chromium
 ```
 
-## Bir kez giriş yap
+## One-time login
 
 ```bash
 .venv/bin/python login.py
 ```
 
-Açılan görünür Chromium penceresinde Adobe/Mixamo hesabınla giriş yap. Oturum `browser_profile/` içine kaydedilir ve sonraki çalıştırmalarda kullanılır.
+A visible Chromium window opens. Click **Log in** on Mixamo and finish the Adobe sign-in. Do not close the window until the terminal confirms that the session was saved. The session lives in `browser_profile/`.
 
-## CLI kullanımı
+## CLI usage
 
 ```bash
 .venv/bin/python main.py
 ```
 
-| Komut | Açıklama |
+| Command | Description |
 |---|---|
-| `list [query]` | Animasyonları listele, isteğe bağlı arama |
-| `select <id>` | ID ile animasyon seç |
-| `set inplace true/false` | In-place aç/kapat |
-| `set mirror true/false` | Mirror aç/kapat |
-| `set overdrive <0-100>` | Overdrive slider |
-| `set arm-space <0-100>` | Character arm-space |
-| `upload <path>` | Karakter yükle (fbx/obj/zip) |
-| `next` / `back` / `close` | Auto-Rigger adımları |
-| `download <path> [format=fbx_unity] [skin=false] [fps=30]` | Animasyonu indir |
-| `status` | Ekran ve animasyon durumu |
-| `quit` | Çık |
+| `list [query]` | List animations, optionally filtered by a search query |
+| `select <id>` | Select an animation by ID |
+| `set inplace true/false` | Toggle In Place (only shown for root-motion animations) |
+| `set mirror true/false` | Toggle Mirror |
+| `set overdrive <0-100>` | Set Overdrive |
+| `set arm-space <0-100>` | Set Character Arm-Space |
+| `upload <path>` | Upload a character (fbx/obj/zip) |
+| `next` / `back` / `close` | Auto-Rigger steps |
+| `download <path> [format=fbx_unity] [skin=false] [fps=30]` | Download the selected animation |
+| `status` | Show current screen and animation state |
+| `quit` | Exit |
 
-## MCP server (Claude Code / OpenCode)
+## MCP server
 
-Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
+The repo's `.mcp.json` is already configured with Linux paths:
 
 ```json
 {
@@ -66,39 +102,38 @@ Repo'daki `.mcp.json` zaten Linux path'leriyle ayarlı:
 }
 ```
 
-OpenCode için aynı server `~/.config/opencode/opencode.json` içinde `mcp.mixamo` olarak tanımlı. Kod değişikliğinden sonra server'ı `/mcps` ile reconnect etmek gerekir.
+For OpenCode the same server is registered as `mcp.mixamo` in `~/.config/opencode/opencode.json`. After changing server code, reconnect it via `/mcps`.
 
-| Tool | Açıklama |
+| Tool | Description |
 |---|---|
-| `status()` | Ekran, karakter, animasyon, parametreler |
-| `list_animations(query)` | Animasyon ara/list ele |
-| `select_animation(id)` | ID ile animasyon seç |
-| `set_param(name, value)` | inplace / mirror / overdrive / arm-space / trim / trim_start / trim_end |
-| `upload_character(path)` | Auto-Rigger'a karakter yükle |
-| `download_animation(path, format, skin, fps)` | Animasyonu indir |
-| `confirm_review()` | Auto-Rigger Next adımı |
-| `close_upload_modal()` | Yükleme modalını kapat |
+| `status()` | Current screen, character, animation and parameters |
+| `list_animations(query)` | Search / list animations |
+| `select_animation(id)` | Select an animation by ID |
+| `set_param(name, value)` | `inplace`, `mirror`, `overdrive`, `arm-space`, `trim`, `trim_start`, `trim_end` |
+| `upload_character(path)` | Upload a character to the Auto-Rigger |
+| `download_animation(path, format, skin, fps)` | Download the selected animation |
+| `confirm_review()` | Confirm the Auto-Rigger review step |
+| `close_upload_modal()` | Dismiss the upload modal |
 
-İndirme formatları: `fbx_unity` (varsayılan), `fbx`, `fbx_ascii`, `fbx_7.4`, `fbx_6.1`, `collada`.
+Download formats: `fbx_unity` (default), `fbx`, `fbx_ascii`, `fbx_7.4`, `fbx_6.1`, `collada`.
 
-## Doğrulanmış örnek
+## Verified example
 
-Linux + Chromium üzerinde uçtan uca test edilen akış:
+End-to-end run on Linux + Chromium:
 
 ```
-status()                                  → logged_in: True, character: X Bot
-list_animations("idle")                   → 507 sonuç; 117780901 = Idle (Standing Idle)
-select_animation("117780901")             → settings panel render edilir
-set_param("overdrive", "75")              → gerçek klavye girdisiyle set edilir
-download_animation("/tmp/idle.fbx")       → Kaydara FBX 7.4, ~770 KB
+status()                             → logged_in: True, character: X Bot
+list_animations("idle")              → 507 results; 117780901 = Idle (Standing Idle)
+select_animation("117780901")        → settings panel rendered
+set_param("overdrive", "75")         → applied via real keyboard input
+download_animation("/tmp/idle.fbx")  → Kaydara FBX 7.4, ~770 KB
 ```
 
-`walking` gibi root-motion animasyonlarda `inplace` kontrolü de görünür ve `set_param("inplace", "true")` çalışır; `idle` gibi animasyonlarda tool bunu açıkça bildirir.
+For root-motion animations such as `walking`, `inplace` is also available and `set_param("inplace", "true")` works. On animations like `idle` the tool explicitly reports that the control is not shown.
 
-## Notlar
+## Notes
 
-- `main.py`, `login.py` ve `mcp_server.py` aynı browser profilini kullanır; aynı anda sadece biri çalışmalı.
-- Mixamo arayüzü güncellenirse CSS selector'ları (`screens/*.py`, `mcp_server.py`) güncellenmesi gerekebilir.
-- `inplace` kontrolü Mixamo'da sadece root-motion'lu animasyonlarda (ör. yürüyüş) gösterilir; diğer animasyonlarda tool bunu açıkça bildirir.
-- Slider'lar React kontrollü olduğundan değerler gerçek klavye girdisiyle set edilir; JS value setter'ı sıfırlanıyor.
-- `mcp` 1.x ve 2.x desteklenir (FastMCP / MCPServer otomatik seçilir).
+- `main.py`, `login.py` and `mcp_server.py` share the same browser profile; run only one at a time.
+- Mixamo updates its DOM from time to time — CSS selectors in `screens/*.py` and `mcp_server.py` may need adjusting.
+- Sliders are React-controlled, so values are set with real keyboard input; a JS value setter is overwritten on re-render.
+- Both `mcp` 1.x and 2.x are supported (FastMCP / MCPServer are selected automatically).
